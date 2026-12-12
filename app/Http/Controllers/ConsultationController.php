@@ -17,11 +17,13 @@ class ConsultationController extends Controller
 
         $consultations = Consultation::with(['animal.tutor', 'animal.specie', 'veterinarian'])
             ->when($search, function ($query) use ($search) {
-                $query->whereHas('animal', function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%")
-                        ->orWhereHas('tutor', fn($t) => $t->where('name', 'like', "%{$search}%"));
-                })->orWhereHas('veterinarian', function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%");
+                $query->where(function ($searchQuery) use ($search) {
+                    $searchQuery->whereHas('animal', function ($animalQuery) use ($search) {
+                        $animalQuery->where('name', 'like', "%{$search}%")
+                            ->orWhereHas('tutor', fn($tutorQuery) => $tutorQuery->where('name', 'like', "%{$search}%"));
+                    })->orWhereHas('veterinarian', function ($veterinarianQuery) use ($search) {
+                        $veterinarianQuery->where('name', 'like', "%{$search}%");
+                    });
                 });
             })
             ->when($status, fn($q) => $q->where('status', $status))
