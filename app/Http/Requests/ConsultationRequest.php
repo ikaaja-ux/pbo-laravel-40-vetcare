@@ -2,10 +2,11 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Consultation;
+use App\Domain\Consultations\ScheduleConflictPolicy;
 use Carbon\Carbon;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ConsultationRequest extends FormRequest
 {
@@ -26,7 +27,10 @@ class ConsultationRequest extends FormRequest
     {
         return [
             'animal_id'       => ['required', 'exists:animals,id'],
-            'veterinarian_id' => ['required', 'exists:users,id'],
+            'veterinarian_id' => [
+                'required',
+                Rule::exists('users', 'id')->where('role', 'veterinario')->where('status', true),
+            ],
             'date_time'       => ['required', 'date'],
             'status'          => ['required', 'in:agendada,em_andamento,concluida,cancelada'],
             'reason'          => ['required', 'string', 'max:1000'],
@@ -42,31 +46,28 @@ class ConsultationRequest extends FormRequest
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
-            if (!$this->date_time || !$this->veterinarian_id) {
+            if (
+                !$this->date_time
+                || !$this->veterinarian_id
+                || $validator->errors()->has('date_time')
+                || $validator->errors()->has('veterinarian_id')
+            ) {
                 return;
             }
 
-            // Intervalo mínimo entre consultas em minutos
-            $durationInMinutes = 30; 
-            
             $requestedTime = Carbon::parse($this->date_time);
-            
-            // Obtém o ID para ignorar a própria consulta no fluxo de edição
             $consultationId = $this->route('consultation') ? $this->route('consultation')->id : null;
 
-            $hasConflict = Consultation::where('veterinarian_id', $this->veterinarian_id)
-                ->where('status', '!=', 'cancelada')
-                ->when($consultationId, fn($q) => $q->where('id', '!=', $consultationId))
-                ->whereBetween('date_time', [
-                    $requestedTime->copy()->subMinutes($durationInMinutes - 1),
-                    $requestedTime->copy()->addMinutes($durationInMinutes - 1)
-                ])
-                ->exists();
+            $hasConflict = app(ScheduleConflictPolicy::class)->hasConflict(
+                (int) $this->veterinarian_id,
+                $requestedTime,
+                $consultationId
+            );
 
             if ($hasConflict) {
                 $validator->errors()->add(
                     'date_time', 
-                    "O veterinário já possui uma consulta agendada nesse intervalo. Respeite a margem de {$durationInMinutes} minutos entre atendimentos."
+                    'Dokter hewan sudah memiliki pemeriksaan dalam rentang waktu tersebut. Beri jarak minimal 30 menit.'
                 );
             }
         });

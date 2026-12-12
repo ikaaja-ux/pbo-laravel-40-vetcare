@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Consultations\AbstractSchedulePolicy;
+use App\Domain\Consultations\ScheduleConflictPolicy;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Pagination\Paginator;
 
@@ -12,7 +14,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(
+            ScheduleConflictPolicy::class,
+            fn () => AbstractSchedulePolicy::standard()
+        );
     }
 
     /**
