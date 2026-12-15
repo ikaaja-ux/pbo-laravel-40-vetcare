@@ -67,7 +67,7 @@ class ConsultationRequest extends FormRequest
             if ($hasConflict) {
                 $validator->errors()->add(
                     'date_time', 
-                    'Dokter hewan sudah memiliki pemeriksaan dalam rentang waktu tersebut. Beri jarak minimal 30 menit.'
+                    'Dokter hewan sudah memiliki pemeriksaan dalam rentang waktu tersebut. Silakan pilih jadwal lain.'
                 );
             }
         });

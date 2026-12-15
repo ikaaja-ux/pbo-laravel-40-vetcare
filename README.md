@@ -1,123 +1,156 @@
-# 🐾 VetCareerinária
+# VetCare — Sistem Informasi Klinik Hewan
 
-Sistema web para gerenciamento de uma clínica veterinária, desenvolvido com **Laravel 12, PHP, Blade, Bootstrap e MySQL**.
+VetCare membantu tim klinik mengelola pasien hewan, pemilik, jadwal pemeriksaan, rekam medis, serta laporan operasional. Aplikasi dibuat dengan Laravel 12, Blade, Bootstrap 5, dan MySQL.
 
-## 📌 Funcionalidades
+## Fitur
 
-- Cadastro de tutores, animais, espécies e raças
-- Agendamento e gerenciamento de consultas
-- Cadastro de exames com anexos
-- Registro de vacinações
-- Emissão de receitas
-- Histórico clínico dos animais
-- Gerenciamento de usuários e permissões
-- Dashboard com indicadores e gráficos
-- Laporan de consultas em PDF
+- Login dan logout dengan pembatasan akses berdasarkan peran.
+- Peran staf: administrator, dokter hewan, dan resepsionis.
+- Dashboard berisi jumlah pasien, pemilik, pemeriksaan hari ini, pendapatan, grafik, dan jadwal harian.
+- Kelola data pemilik, hewan, spesies, ras, pemeriksaan, hasil laboratorium, vaksinasi, resep, dan akun pengguna.
+- Pencarian data serta penyaringan pemeriksaan berdasarkan status.
+- Laporan pemeriksaan dan ekspor PDF.
+- Riwayat klinis pasien untuk melihat catatan perawatan yang berkaitan.
+- Pemeriksaan tidak dapat dijadwalkan dalam jarak kurang dari 30 menit untuk dokter yang sama; jadwal yang dibatalkan tidak memblokir waktu.
+- Antarmuka responsif dengan navigasi yang dapat dibuka pada layar ponsel.
 
-## 🛠️ Tecnologias
+## Peran dan akses
 
-- PHP 8.2+
-- Laravel 12
-- MySQL
-- Blade
-- Bootstrap 5
-- Vite
-- Chart.js
-- DomPDF
+| Fitur | Admin | Dokter hewan | Resepsionis |
+|---|---:|---:|---:|
+| Dashboard, pasien, pemilik, pemeriksaan, data referensi, dan laporan | Ya | Ya | Ya |
+| Vaksinasi dan resep | Ya | Ya | Tidak |
+| Pengelolaan akun pengguna | Ya | Tidak | Tidak |
 
-## 🚀 Instalação
+Rute aplikasi dilindungi autentikasi dan pemeriksaan status akun. Pemeriksaan hak akses dilakukan di server, bukan hanya dengan menyembunyikan menu.
 
-### 1. Instalar dependências
+## Struktur data
 
-```bash
-composer install
-npm install
-npm run build
-```
+Database memiliki tabel pengguna, pemilik, spesies, ras, hewan, pemeriksaan, hasil laboratorium, vaksinasi, resep, dan item resep, selain tabel infrastruktur Laravel. Relasi Eloquent menghubungkan pemilik dengan hewan, spesies dengan ras dan hewan, hewan dengan pemeriksaan, serta pemeriksaan dengan dokter dan resep.
 
-### 2. Configurar o `.env`
+## Penerapan Konsep PBO
 
-Crie o arquivo `.env` na raiz do projeto e configure principalmente:
+VetCare menerapkan konsep Pemrograman Berorientasi Objek melalui kelas domain dan service yang menangani logika bisnis aplikasi.
 
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=laravel
-DB_USERNAME=root
-DB_PASSWORD=sua_senha
-```
+| Konsep | Penerapan di VetCare |
+|---|---|
+| Class | `AbstractSchedulePolicy`, `ConsultationSchedulePolicy`, `ExtendedSchedulePolicy`, `ConsultationService`, dan `ScheduleConflictException`. |
+| Object | Objek kebijakan jadwal dan service pemeriksaan yang digunakan aplikasi. |
+| Property | Properti `$minimumGapMinutes` pada `AbstractSchedulePolicy`. |
+| Method | `hasConflict()`, `create()`, dan `update()` untuk menjalankan proses bisnis. |
+| Constructor | `__construct()` menginisialisasi jarak minimum jadwal dan dependensi service. |
+| Destructor | `__destruct()` pada `ConsultationService`. |
+| Encapsulation | Properti jarak minimum dibuat `private` dan diakses melalui getter serta setter. |
+| Inheritance | `ConsultationSchedulePolicy` dan `ExtendedSchedulePolicy` mewarisi `AbstractSchedulePolicy`. |
+| Polymorphism | Kedua kelas turunan menyediakan implementasi masing-masing untuk method `hasConflict()`. |
+| Abstraction | `AbstractSchedulePolicy` merupakan kelas abstrak yang menetapkan perilaku kebijakan jadwal. |
+| Interface | `ScheduleConflictPolicy` menjadi kontrak untuk pemeriksaan bentrok jadwal. |
+| Static | Method `AbstractSchedulePolicy::standard()` membuat kebijakan jadwal standar. |
+| Final | `ConsultationSchedulePolicy` dan `ExtendedSchedulePolicy` menggunakan deklarasi `final`. |
+| Trait | `ConsultationStatusTrait` menyediakan method untuk memeriksa status pemeriksaan dan digunakan oleh model `Consultation`. |
+| Exception Handling | `ScheduleConflictException` menangani kesalahan bentrok jadwal menggunakan `try-catch`. |
+| Object dan Database Relations | Model `Consultation` memiliki relasi Eloquent dengan `Animal`, `User`, dan `Prescription`. |
+| MVC dan Service Layer | Controller menangani permintaan, Model mengelola data, View menampilkan halaman, dan `ConsultationService` menangani logika bisnis pemeriksaan. |
 
-### 3. Gerar a chave da aplicação
+### Lokasi Kode PBO
 
-```bash
-php artisan key:generate
-```
+- `app/Domain/Consultations/` — kelas abstrak, interface, implementasi kebijakan jadwal, dan custom exception.
+- `app/Services/ConsultationService.php` — service pemeriksaan.
+- `app/Traits/ConsultationStatusTrait.php` — trait status pemeriksaan.
+- `app/Models/Consultation.php` — model dan relasi database.
+- `app/Providers/AppServiceProvider.php` — pengaturan implementasi kebijakan melalui service container.
 
-### 4. Criar as tabelas e dados iniciais
+## Menjalankan aplikasi
 
-```bash
-php artisan migrate:fresh --seed
-```
+Persyaratan: PHP 8.2+, Composer, Node.js/npm, dan MySQL.
 
-> **Atenção:** `migrate:fresh` apaga as tabelas existentes e recria o banco.
+1. Pasang dependensi:
 
-### 5. Executar o projeto
+   ```bash
+   composer install
+   npm install
+   ```
 
-```bash
-php artisan serve
-```
+2. Buat berkas `.env`, lalu isi konfigurasi database (`DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`).
 
-Acesse:
+3. Buat kunci aplikasi dan jalankan migrasi:
 
-```text
-http://localhost:8000
-```
+   ```bash
+   php artisan key:generate
+   php artisan migrate --seed
+   ```
 
-Para desenvolvimento do frontend:
+4. Build aset dan jalankan server:
 
-```bash
-npm run dev
-```
+   ```bash
+   npm run build
+   php artisan serve
+   ```
 
-## 📂 Estrutura
+   Buka `http://localhost:8000`.
 
-```text
-app/
-├── Http/
-│   ├── Controllers/
-│   ├── Middleware/
-│   └── Requests/
-├── Models/
+   Untuk pengembangan frontend, jalankan `npm run dev` di terminal terpisah.
 
-database/
-├── migrations/
-└── seeders/
+### Akun contoh
 
-resources/
-├── css/
-├── js/
-└── views/
+Seeder menyediakan akun untuk uji coba lokal. Ganti kata sandi akun contoh sebelum aplikasi digunakan di lingkungan publik.
 
-routes/
-tests/
-```
+| Peran | Email | Kata sandi |
+|---|---|---|
+| Admin | `admin@clinica.test` | `12345678` |
+| Dokter hewan | `veterinario@clinica.test` | `12345678` |
+| Resepsionis | `recepcao@clinica.test` | `12345678` |
 
-## 🧪 Testes
+## Pengujian
 
 ```bash
 php artisan test
 ```
 
-## 📋 Principais comandos
+## Teknologi
 
-| Comando | Função |
-|---|---|
-| `composer install` | Instala dependências PHP |
-| `npm install` | Instala dependências frontend |
-| `npm run build` | Gera o build |
-| `php artisan key:generate` | Gera a chave da aplicação |
-| `php artisan migrate:fresh --seed` | Recria o banco e executa os seeders |
-| `php artisan serve` | Inicia o servidor |
-| `npm run dev` | Inicia o Vite |
-| `php artisan test` | Executa os testes |
+- PHP 8.2.12
+- Laravel 12.65.0
+- MariaDB 10.4.32
+- Blade
+- Bootstrap 5
+- HTML, CSS, dan JavaScript
+
+## Fitur Aplikasi
+
+### 1. Dashboard
+- Ringkasan data pemilik dan pasien hewan.
+- Informasi pemeriksaan hari ini.
+- Ringkasan pendapatan klinik.
+- Grafik aktivitas pemeriksaan dan pasien berdasarkan spesies.
+
+### 2. Manajemen Data
+- Pengelolaan data pasien hewan.
+- Pengelolaan data pemilik.
+- Pengelolaan spesies dan ras hewan.
+- Pengelolaan data pengguna.
+
+### 3. Pelayanan Klinik
+- Pengelolaan jadwal dan pemeriksaan.
+- Pencatatan pemeriksaan laboratorium.
+- Pengelolaan vaksinasi.
+- Pengelolaan resep obat.
+
+### 4. Laporan
+- Laporan pemeriksaan klinik.
+- Filter berdasarkan tanggal, status, dan dokter hewan.
+- Ekspor laporan ke PDF.
+
+### 5. Administrasi
+- Pengaturan peran pengguna.
+- Pengelolaan status akun.
+- Pencarian pengguna.
+
+## Identitas Pengembang
+
+- Nama: Ika Rahmi Nur Azizah
+- NPM: 2025606601022
+- Kelas: A
+- Semester: 3
+- Program Studi: Sistem dan Teknologi Informasi
+- Universitas: UMPRI

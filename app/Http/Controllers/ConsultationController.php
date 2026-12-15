@@ -7,6 +7,7 @@ use App\Models\Consultation;
 use App\Models\User;
 use App\Models\Tutor;
 use App\Http\Requests\ConsultationRequest;
+use App\Services\ConsultationService;
 
 class ConsultationController extends Controller
 {
@@ -44,13 +45,21 @@ class ConsultationController extends Controller
         return view('consultations.create', compact('tutors', 'veterinarians'));
     }
 
-    public function store(ConsultationRequest $request)
-    {
-        Consultation::create($request->validated());
-
-        return redirect()
-            ->route('consultations.index')
-            ->with('success', 'Pemeriksaan agendada com sucesso!');
+    public function store(
+        ConsultationRequest $request,
+        ConsultationService $service
+    ) {
+        try {
+            $service->create($request->validated());
+    
+            return redirect()
+                ->route('consultations.index')
+                ->with('success', 'Pemeriksaan berhasil ditambahkan!');
+        } catch (ScheduleConflictException $exception) {
+            return back()
+                ->withInput()
+                ->withErrors(['date_time' => $exception->getMessage()]);
+        }
     }
 
     public function show(Consultation $consultation)
@@ -66,21 +75,31 @@ class ConsultationController extends Controller
         return view('consultations.show', compact('consultation'));
     }
 
-    public function edit(Consultation $consultation)
-    {
-        $consultation->load(['animal.tutor']);
-        $tutors = Tutor::orderBy('name', 'asc')->get();
-        $veterinarians = User::where('role', 'veterinario')
-            ->orderBy('name', 'asc')
-            ->get();
+public function update(
+    ConsultationRequest $request,
+    Consultation $consultation,
+    ConsultationService $service
+) {
+    try {
+        $service->update($consultation, $request->validated());
 
-        return view('consultations.edit', compact('consultation', 'tutors', 'veterinarians'));
+        return redirect()
+            ->route('consultations.index')
+            ->with('success', 'Data pemeriksaan berhasil diperbarui!');
+    } catch (ScheduleConflictException $exception) {
+        return back()
+            ->withInput()
+            ->withErrors(['date_time' => $exception->getMessage()]);
     }
+}
 
-    public function update(ConsultationRequest $request, Consultation $consultation)
-    {
-        $consultation->update($request->validated());
-
+    public function update(
+        ConsultationRequest $request,
+        Consultation $consultation,
+        ConsultationService $service
+    ) {
+        $service->update($consultation, $request->validated());
+    
         return redirect()
             ->route('consultations.index')
             ->with('success', 'Dados da consulta atualizados com sucesso!');

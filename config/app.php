@@ -123,4 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'consultation_schedule_gap' => env('CONSULTATION_SCHEDULE_GAP', 30),
+
 ];

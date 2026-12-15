@@ -4,25 +4,28 @@ namespace App\Providers;
 
 use App\Domain\Consultations\AbstractSchedulePolicy;
 use App\Domain\Consultations\ScheduleConflictPolicy;
+use App\Domain\Consultations\ExtendedSchedulePolicy;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Pagination\Paginator;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         $this->app->bind(
             ScheduleConflictPolicy::class,
-            fn () => AbstractSchedulePolicy::standard()
+            function () {
+                $gap = (int) config('app.consultation_schedule_gap', 30);
+
+                if ($gap >= 60) {
+                    return new ExtendedSchedulePolicy();
+                }
+
+                return AbstractSchedulePolicy::standard();
+            }
         );
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Paginator::useBootstrapFive();

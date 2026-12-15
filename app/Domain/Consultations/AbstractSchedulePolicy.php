@@ -11,10 +11,20 @@ abstract class AbstractSchedulePolicy implements ScheduleConflictPolicy
 
     public function __construct(int $minimumGapMinutes)
     {
+        $this->setMinimumGapMinutes($minimumGapMinutes);
+    }
+    
+    public function getMinimumGapMinutes(): int
+    {
+        return $this->minimumGapMinutes;
+    }
+    
+    public function setMinimumGapMinutes(int $minimumGapMinutes): void
+    {
         if ($minimumGapMinutes < 1) {
             throw new InvalidArgumentException('Jarak antar pemeriksaan harus lebih dari 0 menit.');
         }
-
+    
         $this->minimumGapMinutes = $minimumGapMinutes;
     }
 
