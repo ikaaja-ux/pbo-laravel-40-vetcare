@@ -7,6 +7,7 @@ use App\Models\Consultation;
 use App\Models\User;
 use App\Models\Tutor;
 use App\Http\Requests\ConsultationRequest;
+use App\Exceptions\ScheduleConflictException;
 use App\Services\ConsultationService;
 
 class ConsultationController extends Controller
@@ -93,17 +94,7 @@ public function update(
     }
 }
 
-    public function update(
-        ConsultationRequest $request,
-        Consultation $consultation,
-        ConsultationService $service
-    ) {
-        $service->update($consultation, $request->validated());
-    
-        return redirect()
-            ->route('consultations.index')
-            ->with('success', 'Dados da consulta atualizados com sucesso!');
-    }
+
 
     public function destroy(Consultation $consultation)
     {
