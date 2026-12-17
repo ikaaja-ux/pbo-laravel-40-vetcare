@@ -154,3 +154,9 @@ php artisan test
 - Semester: 3
 - Program Studi: Sistem dan Teknologi Informasi
 - Universitas: UMPRI
+
+## Video Demo Project
+
+Video demonstrasi dan penjelasan project VetCare:
+
+https://youtu.be/d9_XCvD3phk
